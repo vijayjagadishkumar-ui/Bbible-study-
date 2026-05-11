@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="te">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Bible Study" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#1a0a00" />
+  <title>Bible Commentary Tool</title>
+
+  <!-- PWA Manifest inline -->
+  <link rel="manifest" href="data:application/json;charset=utf-8,%7B%22name%22%3A%22Bible%20Commentary%20Tool%22%2C%22short_name%22%3A%22Bible%20Study%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%231a0a00%22%2C%22theme_color%22%3A%22%231a0a00%22%7D" />
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      min-height: 100vh;
+      min-height: -webkit-fill-available;
+      background: linear-gradient(135deg, #1a0a00 0%, #2d1a0a 40%, #0a1a2d 100%);
+      font-family: 'Georgia', 'Times New Roman', serif;
+      color: #f0e6d3;
+      overscroll-behavior: none;
+    }
+
+    /* HEADER */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(10,5,0,0.92);
+      border-bottom: 1px solid rgba(212,175,55,0.3);
+      padding: 16px 20px 12px;
+      text-align: center;
+      backdrop-filter: blur(12px);
+    }
+    .header-sub {
+      font-size: 10px;
+      letter-spacing: 4px;
+      color: #d4af37;
+      margin-bottom: 4px;
+      text-transform: uppercase;
+    }
+    .header h1 {
+      font-size: clamp(20px, 5vw, 32px);
+      font-weight: 700;
+      background: linear-gradient(135deg, #d4af37, #f0e6d3, #d4af37);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: 2px;
+    }
+    .header-names {
+      color: rgba(240,230,211,0.5);
+      font-size: 11px;
+      margin-top: 2px;
+    }
+
+    /* MAIN */
+    .main { max-width: 700px; margin: 0 auto; padding: 20px 14px 60px; }
+
+    /* INSTRUCTION CARD */
+    .instruction-card {
+      background: rgba(212,175,55,0.07);
+      border: 1px solid rgba(212,175,55,0.2);
+      border-left: 4px solid #d4af37;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 20px;
+    }
+    .instruction-card .label {
+      font-size: 11px;
+      letter-spacing: 2px;
+      color: #d4af37;
+      margin-bottom: 8px;
+    }
+    .instruction-card p {
+      font-size: 13px;
+      line-height: 1.8;
+      color: rgba(240,230,211,0.8);
+    }
+
+    /* INPUT */
+    .input-label {
+      font-size: 11px;
+      letter-spacing: 2px;
+      color: #d4af37;
+      margin-bottom: 10px;
+      display: block;
+    }
+    .input-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+    input[type=text] {
+      flex: 1;
+      background: rgba(0,0,0,0.5);
+      border: 1px solid rgba(212,175,55,0.35);
+      border-radius: 8px;
+      padding: 13px 16px;
+      color: #f0e6d3;
+      font-size: 16px;
+      font-family: Georgia, serif;
+      outline: none;
+      -webkit-appearance: none;
+    }
+    input[type=text]::placeholder { color: rgba(240,230,211,0.3); }
+    input[type=text]:focus { border-color: rgba(212,175,55,0.7); }
+
+    .btn-submit {
+      background: linear-gradient(135deg, #d4af37, #b8960c);
+      border: none;
+      border-radius: 8px;
+      padding: 13px 22px;
+      color: #1a0a00;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: Georgia, serif;
+      white-space: nowrap;
+      transition: opacity 0.2s;
+    }
+    .btn-submit:disabled { opacity: 0.4; cursor: not-allowed; }
+    .error-msg { color: #ff7070; font-size: 13px; margin-top: 6px; }
+
+    /* CUSTOMIZE PANELS */
+    .customize-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin: 20px 0;
+    }
+    @media (max-width: 480px) { .customize-grid { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: rgba(0,0,0,0.3);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .panel-title {
+      font-size: 10px;
+      letter-spacing: 2px;
+      color: #d4af37;
+      margin-bottom: 12px;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 9px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      border: 1px solid rgba(255,255,255,0.04);
+      margin-bottom: 7px;
+      transition: all 0.2s;
+      user-select: none;
+    }
+    .check-box {
+      width: 17px;
+      height: 17px;
+      border-radius: 4px;
+      border: 2px solid;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      flex-shrink: 0;
+      color: #1a0a00;
+      transition: all 0.2s;
+    }
+    .check-name { font-size: 13px; font-weight: 600; color: #f0e6d3; }
+    .check-sub { font-size: 10px; color: rgba(240,230,211,0.45); }
+    .check-label { font-size: 12px; color: rgba(240,230,211,0.8); }
+
+    /* RESULTS */
+    .result-card {
+      background: rgba(0,0,0,0.4);
+      border: 1px solid rgba(212,175,55,0.2);
+      border-radius: 14px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+    .verse-header {
+      padding: 20px;
+      background: rgba(212,175,55,0.07);
+      border-bottom: 1px solid rgba(212,175,55,0.2);
+      text-align: center;
+    }
+    .verse-ref {
+      font-size: 11px;
+      letter-spacing: 3px;
+      color: #d4af37;
+      margin-bottom: 8px;
+    }
+    .verse-text {
+      font-size: clamp(15px, 3vw, 19px);
+      font-style: italic;
+      line-height: 1.7;
+      color: #f0e6d3;
+    }
+
+    /* TABS */
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 13px 8px;
+      background: transparent;
+      border: none;
+      border-bottom: 3px solid transparent;
+      color: rgba(240,230,211,0.4);
+      cursor: pointer;
+      font-family: Georgia, serif;
+      font-size: 12px;
+      transition: all 0.2s;
+      white-space: nowrap;
+      min-width: 90px;
+    }
+    .tab-btn.active { font-weight: 700; }
+
+    /* CONTENT */
+    .content-area { padding: 20px 16px; }
+    .commentator-name { font-size: 11px; letter-spacing: 2px; margin-bottom: 4px; }
+    .commentator-desc { font-size: 12px; color: rgba(240,230,211,0.45); font-style: italic; margin-bottom: 20px; }
+
+    .section-block { margin-bottom: 20px; }
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding-bottom: 7px;
+      margin-bottom: 9px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .section-title span.label {
+      font-size: 11px;
+      letter-spacing: 1.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .section-content {
+      font-size: 14px;
+      line-height: 1.9;
+      color: rgba(240,230,211,0.85);
+      padding-left: 8px;
+      border-left: 2px solid rgba(255,255,255,0.06);
+    }
+
+    /* LOADING */
+    .loading-wrap {
+      text-align: center;
+      padding: 40px 20px;
+      color: rgba(212,175,55,0.7);
+      font-size: 15px;
+    }
+    .spinner {
+      display: inline-block;
+      width: 30px; height: 30px;
+      border: 3px solid rgba(212,175,55,0.2);
+      border-top-color: #d4af37;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin-bottom: 12px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* FOOTER */
+    .footer {
+      text-align: center;
+      margin-top: 36px;
+      font-size: 11px;
+      color: rgba(240,230,211,0.25);
+      letter-spacing: 1px;
+    }
+
+    /* Install banner */
+    .install-banner {
+      display: none;
+      background: rgba(212,175,55,0.12);
+      border: 1px solid rgba(212,175,55,0.3);
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      font-size: 13px;
+      color: rgba(240,230,211,0.85);
+      align-items: center;
+      gap: 10px;
+    }
+    .install-banner.show { display: flex; }
+    .install-btn {
+      margin-left: auto;
+      background: #d4af37;
+      color: #1a0a00;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-sub">బైబిల్ వ్యాఖ్యాన అధ్యయనం</div>
+  <h1>Bible Commentary</h1>
+  <div class="header-names">Matthew Henry • Spurgeon • Calvin</div>
+</div>
+
+<div class="main">
+
+  <!-- Install Banner (Android Chrome) -->
+  <div class="install-banner" id="installBanner">
+    📲 ఈ app ని Home Screen లో పెట్టుకోండి!
+    <button class="install-btn" id="installBtn">Install</button>
+  </div>
+
+  <!-- Instructions -->
+  <div class="instruction-card">
+    <div class="label">📋 వినియోగ సూచనలు</div>
+    <p>బైబిల్ వచనం నమోదు చేయండి. Matthew Henry, Spurgeon, Calvin Commentary ల ఆధారంగా తెలుగులో వివరణ పొందండి.<br><br>
+    ఉదాహరణ: కీర్తన 23:1 &nbsp;|&nbsp; యోహాను 3:16 &nbsp;|&nbsp; రోమీయులు 8:28</p>
+  </div>
+
+  <!-- Input -->
+  <div style="margin-bottom:20px">
+    <label class="input-label">✦ బైబిల్ వచనం నమోదు చేయండి</label>
+    <div class="input-row">
+      <input type="text" id="verseInput" placeholder="ఉదా: కీర్తన 124:7" />
+      <button class="btn-submit" id="submitBtn" onclick="handleSubmit()">🔍 వివరించు</button>
+    </div>
+    <div class="error-msg" id="errorMsg"></div>
+  </div>
+
+  <!-- Customize -->
+  <div class="customize-grid">
+    <!-- Commentators -->
+    <div class="panel">
+      <div class="panel-title">📚 COMMENTARY లు</div>
+      <div id="commentatorList"></div>
+    </div>
+    <!-- Sections -->
+    <div class="panel">
+      <div class="panel-title">📋 అంశాలు</div>
+      <div id="sectionList"></div>
+    </div>
+  </div>
+
+  <!-- Result -->
+  <div id="resultArea"></div>
+
+  <div class="footer">Matthew Henry • C.H. Spurgeon • John Calvin Commentary ల ఆధారంగా</div>
+</div>
+
+<script>
+const COMMENTATORS = [
+  { id: "matthew-henry", name: "Matthew Henry", years: "1662–1714", style: "వ్యావహారిక & ఆచరణాత్మక", accent: "#D2691E", bg: "rgba(139,69,19,0.12)", icon: "✦", desc: "నేపథ్యం, చరిత్ర, మహిమ దేవునికే అనే అంశాలలో లోతైన వివరణ" },
+  { id: "spurgeon",       name: "C.H. Spurgeon", years: "1834–1892", style: "శక్తివంతమైన & ప్రేరణాత్మక", accent: "#2e6da4", bg: "rgba(26,58,92,0.12)",    icon: "❋", desc: "వల చిత్రం, సాతాను బంధకాలు, విడుదల అంశాలలో అద్భుత వివరణ" },
+  { id: "calvin",         name: "John Calvin",   years: "1509–1564", style: "వేదాంత & లోతైన",          accent: "#4a7c4a", bg: "rgba(45,74,45,0.12)",     icon: "✿", desc: "దేవుని సర్వాధికారం, మన నిస్సహాయత అంశాలలో గాఢమైన వివరణ" },
+];
+
+const SECTIONS = [
+  { id: "background",  label: "నేపథ్యము",         emoji: "🏛️" },
+  { id: "history",     label: "చరిత్ర",             emoji: "📜" },
+  { id: "explanation", label: "వివరణ & అర్థము",    emoji: "📖" },
+  { id: "key-points",  label: "ముఖ్య అంశాలు",      emoji: "🔑" },
+  { id: "related",     label: "సంబంధిత వచనాలు",   emoji: "🔗" },
+  { id: "purpose",     label: "ఉద్దేశ్యము",         emoji: "🎯" },
+  { id: "application", label: "అన్వయింపు",          emoji: "💡" },
+];
+
+let selectedCommentators = COMMENTATORS.map(c => c.id);
+let selectedSections     = SECTIONS.map(s => s.id);
+let activeTab = "matthew-henry";
+let currentResult = null;
+
+// Render checkboxes
+function renderCommentators() {
+  const el = document.getElementById("commentatorList");
+  el.innerHTML = COMMENTATORS.map(c => {
+    const on = selectedCommentators.includes(c.id);
+    return `<div class="check-row" onclick="toggleCommentator('${c.id}')"
+      style="background:${on ? c.bg : 'transparent'};border-color:${on ? c.accent : 'rgba(255,255,255,0.05)'}">
+      <div class="check-box" style="border-color:${c.accent};background:${on ? c.accent : 'transparent'}">${on ? "✓" : ""}</div>
+      <div>
+        <div class="check-name">${c.name}</div>
+        <div class="check-sub">${c.years}</div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function renderSections() {
+  const el = document.getElementById("sectionList");
+  el.innerHTML = SECTIONS.map(s => {
+    const on = selectedSections.includes(s.id);
+    return `<div class="check-row" onclick="toggleSection('${s.id}')"
+      style="background:${on ? 'rgba(212,175,55,0.08)' : 'transparent'};border-color:${on ? 'rgba(212,175,55,0.3)' : 'rgba(255,255,255,0.04)'}">
+      <div class="check-box" style="border-color:rgba(212,175,55,0.6);background:${on ? '#d4af37' : 'transparent'};color:#1a0a00">${on ? "✓" : ""}</div>
+      <span class="check-label">${s.emoji} ${s.label}</span>
+    </div>`;
+  }).join("");
+}
+
+function toggleCommentator(id) {
+  if (selectedCommentators.includes(id)) {
+    if (selectedCommentators.length === 1) return;
+    selectedCommentators = selectedCommentators.filter(c => c !== id);
+  } else {
+    selectedCommentators.push(id);
+  }
+  renderCommentators();
+  if (currentResult) renderResult(currentResult);
+}
+
+function toggleSection(id) {
+  if (selectedSections.includes(id)) {
+    if (selectedSections.length === 1) return;
+    selectedSections = selectedSections.filter(s => s !== id);
+  } else {
+    selectedSections.push(id);
+  }
+  renderSections();
+  if (currentResult) renderResult(currentResult);
+}
+
+function buildPrompt(verse) {
+  const cNames = selectedCommentators.map(id => COMMENTATORS.find(c=>c.id===id)?.name).join(", ");
+  const sNames = selectedSections.map(id => SECTIONS.find(s=>s.id===id)?.label).join(", ");
+  const jsonTemplate = JSON.stringify({
+    verse: "తెలుగులో వచనం పాఠం",
+    reference: verse,
+    commentaries: Object.fromEntries(
+      selectedCommentators.map(id => [id, Object.fromEntries(selectedSections.map(sid => [sid, "తెలుగులో వివరణ (2-3 వాక్యాలు)"]))])
+    )
+  });
+  return `You are a Bible commentary expert. Analyze the Bible verse "${verse}" from the perspective of: ${cNames}.
+For each commentator, provide these sections in Telugu: ${sNames}.
+Keep each section to 2-3 sentences. Be accurate to each commentator's actual theological perspective.
+Return ONLY valid JSON matching this exact structure (no markdown, no backticks):
+${jsonTemplate}`;
+}
+
+async function handleSubmit() {
+  const verse = document.getElementById("verseInput").value.trim();
+  const errEl = document.getElementById("errorMsg");
+  const btn   = document.getElementById("submitBtn");
+
+  if (!verse) { errEl.textContent = "⚠️ దయచేసి ఒక బైబిల్ వచనం నమోదు చేయండి"; return; }
+  errEl.textContent = "";
+
+  btn.disabled = true;
+  btn.textContent = "⏳ వివరిస్తున్నాను...";
+
+  document.getElementById("resultArea").innerHTML = `
+    <div class="result-card">
+      <div class="loading-wrap">
+        <div class="spinner"></div><br>
+        వివరణ తయారు చేస్తున్నాను...<br>
+        <span style="font-size:12px;opacity:0.6">కొన్ని సెకన్లు పట్టవచ్చు</span>
+      </div>
+    </div>`;
+
+  try {
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 4000,
+        messages: [{ role: "user", content: buildPrompt(verse) }]
+      })
+    });
+
+    const data = await response.json();
+    const text = (data.content || []).map(i => i.text || "").join("");
+    const clean = text.replace(/```json|```/g, "").trim();
+
+    let parsed;
+    try { parsed = JSON.parse(clean); }
+    catch {
+      const m = clean.match(/\{[\s\S]*\}/);
+      if (m) parsed = JSON.parse(m[0]);
+      else throw new Error("parse fail");
+    }
+
+    currentResult = parsed;
+    activeTab = selectedCommentators[0];
+    renderResult(parsed);
+
+  } catch(e) {
+    errEl.textContent = "⚠️ సమస్య వచ్చింది. తక్కువ అంశాలు ఎంచుకుని మళ్ళీ ప్రయత్నించండి.";
+    document.getElementById("resultArea").innerHTML = "";
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "🔍 వివరించు";
+  }
+}
+
+function renderResult(data) {
+  const c = COMMENTATORS.find(c => c.id === activeTab);
+
+  const tabs = selectedCommentators.map(id => {
+    const cm = COMMENTATORS.find(c=>c.id===id);
+    const isActive = id === activeTab;
+    return `<button class="tab-btn ${isActive?'active':''}" onclick="switchTab('${id}')"
+      style="color:${isActive ? cm.accent : 'rgba(240,230,211,0.4)'};
+             background:${isActive ? cm.bg : 'transparent'};
+             border-bottom-color:${isActive ? cm.accent : 'transparent'}">
+      ${cm.icon} ${cm.name}
+    </button>`;
+  }).join("");
+
+  const sections = selectedSections.map(sid => {
+    const sec = SECTIONS.find(s=>s.id===sid);
+    const content = data.commentaries?.[activeTab]?.[sid];
+    if (!content) return "";
+    return `<div class="section-block">
+      <div class="section-title">
+        <span>${sec.emoji}</span>
+        <span class="label" style="color:${c.accent}">${sec.label}</span>
+      </div>
+      <div class="section-content">${content}</div>
+    </div>`;
+  }).join("");
+
+  document.getElementById("resultArea").innerHTML = `
+    <div class="result-card">
+      <div class="verse-header">
+        <div class="verse-ref">${data.reference}</div>
+        <div class="verse-text">"${data.verse}"</div>
+      </div>
+      <div class="tabs">${tabs}</div>
+      <div class="content-area">
+        <div class="commentator-name" style="color:${c.accent}">${c.name} (${c.years})</div>
+        <div class="commentator-desc">${c.desc}</div>
+        ${sections}
+      </div>
+    </div>`;
+
+  // Scroll to result
+  document.getElementById("resultArea").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function switchTab(id) {
+  activeTab = id;
+  if (currentResult) renderResult(currentResult);
+}
+
+// Enter key
+document.getElementById("verseInput").addEventListener("keydown", e => {
+  if (e.key === "Enter") handleSubmit();
+});
+
+// Android PWA install prompt
+let deferredPrompt;
+window.addEventListener("beforeinstallprompt", e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById("installBanner").classList.add("show");
+});
+document.getElementById("installBtn").addEventListener("click", async () => {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    document.getElementById("installBanner").classList.remove("show");
+  }
+});
+
+// Init
+renderCommentators();
+renderSections();
+</script>
+</body>
+</html>
